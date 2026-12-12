@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tezocare-ingress
+  namespace: default
+  annotations:
+    ngrok.io/app-protocol: http
+    ngrok.io/edge-authtoken-secret: ngrok-secret
+spec:
+  ingressClassName: ngrok
+  rules:
+  - host: merciless-frondless-toccara.ngrok-free.dev
+    http:
+      paths:
+      - path: /uploads/
+        pathType: Prefix
+        backend:
+          service:
+            name: nginx-proxy-svc
+            port:
+              number: 80
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: nginx-proxy-svc
+            port:
+              number: 80

@@ -14,18 +14,17 @@ spec:
     spec:
       volumes:
       - name: storage-volume
-        hostPath:
-          path: /tmp/fastapi-data  # Folder on your actual host machine
-          type: DirectoryOrCreate
+        persistentVolumeClaim:
+          claimName: fastapi-pvc  # <-- References the PVC instead of raw hostPath
       containers:
       - name: fastapi
-        image: tezocare-media-upload-app:v1tezocare-backend:local
+        image: tezocare-media-upload-app:v2
         imagePullPolicy: Never
         ports:
-        - containerPort: 80  # Matches the container port your server listens on
+        - containerPort: 80
         volumeMounts:
         - name: storage-volume
-          mountPath: /app/uploads  # Matches UPLOAD_DIR in your FastAPI code
+          mountPath: /app/uploads
         env:
         - name: DATABASE_URL
           value: "postgresql+asyncpg://tezo_user:tezo_password@postgres-service:5432/tezocare_db"
