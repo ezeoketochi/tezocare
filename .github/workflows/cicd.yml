@@ -6,7 +6,7 @@ on:
       - master
 
 env:
-  IMAGE_NAME: <your-registry>/<your-app-name>
+  IMAGE_NAME: tezocare-backend
   DEPLOYMENT_NAME: <your-deployment-name>
   NAMESPACE: <your-namespace>
 
@@ -23,15 +23,15 @@ jobs:
         run: |
           rm -rf .venv
           python3 -m venv .venv
+          .venv/bin/python -m ensurepip --upgrade || true
           .venv/bin/python -m pip install -r requirements.txt
           .venv/bin/pytest || [ $? -eq 5 ]
-          pip install -r requirements.txt
-          pytest
+          rm -rf .venv
 
       - name: Build local container image
         run: |
           TAG=${GITHUB_SHA::7}
-          docker build -t "${IMAGE_NAME}:${TAG}" .
+          docker build -f backend/Dockerfile -t "${IMAGE_NAME}:${TAG}" backend
 
       - name: Roll out deployment and verify status
         run: |
