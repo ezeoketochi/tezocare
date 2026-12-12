@@ -8,7 +8,7 @@ on:
 env:
   IMAGE_NAME: tezocare-backend
   DEPLOYMENT_NAME: <your-deployment-name>
-  NAMESPACE: <your-namespace>
+  NAMESPACE: default
 
 jobs:
   test-build-deploy:
