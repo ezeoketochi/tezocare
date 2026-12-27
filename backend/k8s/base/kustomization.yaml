@@ -3,3 +3,12 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: tezocare-backend-config
+    literals:
+      - APP_ENV=local
+      - ROOT_PATH=

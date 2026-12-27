@@ -3,8 +3,13 @@ kind: Kustomization
 namespace: prod
 resources:
   - ../../base
+
+generatorOptions:
+  disableNameSuffixHash: true
+
 configMapGenerator:
   - name: tezocare-backend-config
     behavior: merge
     literals:
-      - ROOT_PATH=/dev
+      - APP_ENV=prod
+      - ROOT_PATH=/prod
