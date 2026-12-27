@@ -119,7 +119,7 @@ jobs:
             --from-literal=DATABASE_URL="$DATABASE_URL" \
             --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
 
-          kubectl --context "$KUBE_CONTEXT" apply -k "k8s/overlays/${OVERLAY}"
+          kubectl --context "$KUBE_CONTEXT" apply -k "backend/k8s/overlays/${OVERLAY}"
           kubectl --context "$KUBE_CONTEXT" -n "$NS" set image "deployment/tezocare-backend" \
             "${CONTAINER_NAME}=${IMAGE}"
           kubectl --context "$KUBE_CONTEXT" -n "$NS" rollout status "deployment/tezocare-backend" --timeout=180s
