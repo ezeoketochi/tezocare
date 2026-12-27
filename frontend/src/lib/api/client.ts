@@ -160,7 +160,7 @@ async function rawRequest<T>(
   options: RequestOptions & { _retried?: boolean } = {}
 ): Promise<ApiEnvelope<T>> {
   const { method = "GET", body, query, skipAuth, _retried, signal } = options;
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", "ngrok-skip-browser-warning": "true", };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (!skipAuth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
