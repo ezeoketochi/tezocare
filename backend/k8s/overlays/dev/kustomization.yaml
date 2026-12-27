@@ -3,3 +3,8 @@ kind: Kustomization
 namespace: dev
 resources:
   - ../../base
+configMapGenerator:
+  - name: tezocare-backend-config
+    behavior: merge
+    literals:
+      - ROOT_PATH=/dev

@@ -37,13 +37,19 @@ async def lifespan(app: FastAPI):
         notification_scheduler.shutdown()
     logger.info("Shutting down tezoCare application")
 
+root_path = os.getenv("ROOT_PATH", "")  # e.g., "/dev", "/staging", "/prod"
+env_label = f" [{root_path.strip('/').upper()}]" if root_path else ""
+
 
 app = FastAPI(
-    title=settings.APP_NAME,
+    title=f"{settings.APP_NAME}{env_label}",
     version=settings.VERSION,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    root_path=root_path,
+    openapi_url=f"{root_path}{settings.API_V1_STR}/openapi.json",
+    docs_url="/docs",
+    redoc_url="/redoc",
     lifespan=lifespan,
-    redirect_slashes=True
+    redirect_slashes=True,
 )
 handler = Mangum(app)
 UPLOAD_DIR = "/app/uploads"

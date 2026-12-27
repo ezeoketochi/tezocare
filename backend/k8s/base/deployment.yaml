@@ -19,7 +19,7 @@ spec:
           image: tezocare-media-upload-app:latest
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 8000
+            - containerPort: 80
           envFrom:
             - configMapRef:
                 name: tezocare-backend-config
