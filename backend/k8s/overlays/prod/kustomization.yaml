@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: prod
+resources:
+  - ../../base
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: tezocare-backend-config
+    behavior: merge
+    literals:
+      - APP_ENV=prod
+      - ROOT_PATH=/prod

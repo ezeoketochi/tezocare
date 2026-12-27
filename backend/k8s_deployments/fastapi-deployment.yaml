@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fastapi-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fastapi-backend
+  template:
+    metadata:
+      labels:
+        app: fastapi-backend
+    spec:
+      volumes:
+      - name: storage-volume
+        persistentVolumeClaim:
+          claimName: fastapi-pvc  # <-- References the PVC instead of raw hostPath
+      containers:
+      - name: fastapi
+        image: tezocare-media-upload-app:v2
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: storage-volume
+          mountPath: /app/uploads
+        env:
+        - name: DATABASE_URL
+          value: "postgresql+asyncpg://tezo_user:tezo_password@postgres-service:5432/tezocare_db"
