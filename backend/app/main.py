@@ -44,6 +44,11 @@ env_label = f" [{root_path.strip('/').upper()}]" if root_path else ""
 app = FastAPI(
     title=f"{settings.APP_NAME}{env_label}",
     version=settings.VERSION,
+     servers=[
+        {"url": "https://merciless-frondless-toccara.ngrok-free.dev/dev", "description": "Development environment"},
+        {"url": "https://merciless-frondless-toccara.ngrok-free.dev/staging", "description": "Staging environment"},
+        {"url": "https://merciless-frondless-toccara.ngrok-free.dev/prod", "description": "Production environment"},
+    ],
     root_path=root_path,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url="/docs",
