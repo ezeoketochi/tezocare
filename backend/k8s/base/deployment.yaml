@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tezocare-backend
+  labels:
+    app: tezocare-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tezocare-backend
+  template:
+    metadata:
+      labels:
+        app: tezocare-backend
+    spec:
+      containers:
+        - name: tezocare-backend
+          image: tezocare-media-upload-app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: tezocare-backend-config
+            - secretRef:
+                name: tezocare-backend-secret

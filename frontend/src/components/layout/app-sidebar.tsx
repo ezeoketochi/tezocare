@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HeartPulse, LogOut } from "lucide-react";
-import { Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/sidebar";
+import { cn } from "cn";
+import { Sidebar, SidebarContent, SidebarHeader, useSidebar } from "@/components/ui/sidebar";
 import { PRIMARY_NAV, isActiveNav, sectionCta } from "@/lib/config/nav";
 import { hasRole } from "@/lib/config/roles";
 import { useAuthActions, useSession } from "@/lib/features/auth/hooks";
@@ -12,6 +13,7 @@ export function AppSidebar() {
   const pathname = usePathname();
   const { staff, pharmacy } = useSession();
   const { logout } = useAuthActions();
+  const { isMobile } = useSidebar();
 
   const items = PRIMARY_NAV.filter(
     (item) => !item.minRole || hasRole(staff?.role, item.minRole)
@@ -20,11 +22,14 @@ export function AppSidebar() {
 
   return (
     <Sidebar
-      collapsible="none"
-      className="border-r-0"
-      aria-label="Primary navigation"
+      collapsible={isMobile ? "offcanvas" : "none"}
+      className={cn("border-r-0", !isMobile && "sticky top-0 h-svh")}
     >
-      <div className="side-nav-tint flex h-full min-h-0 w-full flex-col text-ink">
+      <div
+        className="side-nav-tint flex h-full min-h-0 w-full flex-col text-ink"
+        role="navigation"
+        aria-label="Primary navigation"
+      >
         <SidebarHeader className="px-3.5 pt-5 pb-4">
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <span className="flex size-[45px] shrink-0 items-center justify-center rounded-nav bg-ink text-gold">
@@ -39,7 +44,7 @@ export function AppSidebar() {
           </Link>
         </SidebarHeader>
 
-        <SidebarContent className="min-h-0 gap-0 px-3.5">
+        <SidebarContent className="min-h-0 gap-0 px-3.5 pb-5">
           <nav className="flex flex-col gap-2">
             {items.map((item) => {
               const active = isActiveNav(item, pathname);
