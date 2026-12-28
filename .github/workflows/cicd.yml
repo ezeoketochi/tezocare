@@ -81,7 +81,7 @@
 #             "${CONTAINER_NAME}=${IMAGE}"
 #           kubectl --context "$KUBE_CONTEXT" -n "$NS" rollout status "deployment/tezocare-backend" --timeout=180s
 
-#####OPTITMIZED Version of the above workflow with concurrency, permissions, and improved error handling#####
+####OPTITMIZED Version of the above workflow with concurrency, permissions, and improved error handling#####
 
 name: Multi-Environment CI/CD
 
