@@ -1,3 +1,88 @@
+# name: Multi-Environment CI/CD
+
+# on:
+#   push:
+#     branches:
+#       - dev
+#       - staging
+#       - main
+
+# env:
+#   KIND_CLUSTER: pharmacy-dev
+#   KUBE_CONTEXT: kind-pharmacy-dev
+#   IMAGE_REPO: tezocare-media-upload-app
+#   CONTAINER_NAME: tezocare-backend
+
+# jobs:
+#   test:
+#     runs-on: [self-hosted, linux]
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v6
+
+#       - name: Run pytest in isolated venv
+#         working-directory: backend
+#         run: |
+#           rm -rf .venv
+#           python3 -m venv .venv
+#           .venv/bin/python -m ensurepip --upgrade || true
+#           .venv/bin/python -m pip install -r requirements.txt pytest
+#           rc=0
+#           .venv/bin/pytest || rc=$?
+#           rm -rf .venv
+#           test "$rc" -eq 0 -o "$rc" -eq 5
+
+#   deploy:
+#     needs: test
+#     runs-on: [self-hosted, linux]
+#     environment: ${{ github.ref_name == 'main' && 'prod' || github.ref_name }}
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v6
+
+#       - name: Resolve target environment
+#         id: env_meta
+#         shell: bash
+#         run: |
+#           case "${{ github.ref_name }}" in
+#             dev)     echo "ns=dev"     >> "$GITHUB_OUTPUT"
+#                      echo "overlay=dev" >> "$GITHUB_OUTPUT" ;;
+#             staging) echo "ns=staging"     >> "$GITHUB_OUTPUT"
+#                      echo "overlay=staging" >> "$GITHUB_OUTPUT" ;;
+#             main)    echo "ns=prod"    >> "$GITHUB_OUTPUT"
+#                      echo "overlay=prod" >> "$GITHUB_OUTPUT" ;;
+#             *)       echo "Unsupported branch: ${{ github.ref_name }}" >&2
+#                      exit 1 ;;
+#           esac
+
+#       - name: Build and load image into kind
+#         shell: bash
+#         env:
+#           TAG: ${{ steps.env_meta.outputs.ns }}-${{ github.sha }}
+#         run: |
+#           IMAGE="${IMAGE_REPO}:${TAG}"
+#           docker build -f backend/Dockerfile -t "$IMAGE" backend
+#           kind load docker-image "$IMAGE" --name "$KIND_CLUSTER"
+#           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+#       - name: Sync environment secret and apply manifests
+#         shell: bash
+#         env:
+#           NS: ${{ steps.env_meta.outputs.ns }}
+#           OVERLAY: ${{ steps.env_meta.outputs.overlay }}
+#           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+#         run: |
+#           kubectl --context "$KUBE_CONTEXT" -n "$NS" create secret generic tezocare-backend-secret \
+#             --from-literal=DATABASE_URL="$DATABASE_URL" \
+#             --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
+
+#           kubectl --context "$KUBE_CONTEXT" apply -k "backend/k8s/overlays/${OVERLAY}"
+#           kubectl --context "$KUBE_CONTEXT" -n "$NS" set image "deployment/tezocare-backend" \
+#             "${CONTAINER_NAME}=${IMAGE}"
+#           kubectl --context "$KUBE_CONTEXT" -n "$NS" rollout status "deployment/tezocare-backend" --timeout=180s
+
+#####OPTITMIZED Version of the above workflow with concurrency, permissions, and improved error handling#####
+
 name: Multi-Environment CI/CD
 
 on:
@@ -6,6 +91,18 @@ on:
       - dev
       - staging
       - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/**"
+
+# Lock down GITHUB_TOKEN to read-only access (least privilege)
+permissions:
+  contents: read
+
+# Cancel older queued/running builds on the same branch if you push rapidly
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   KIND_CLUSTER: pharmacy-dev
@@ -22,11 +119,15 @@ jobs:
 
       - name: Run pytest in isolated venv
         working-directory: backend
+        shell: bash
         run: |
+          set -euo pipefail
           rm -rf .venv
           python3 -m venv .venv
           .venv/bin/python -m ensurepip --upgrade || true
+          .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r requirements.txt pytest
+
           rc=0
           .venv/bin/pytest || rc=$?
           rm -rf .venv
@@ -43,27 +144,44 @@ jobs:
       - name: Resolve target environment
         id: env_meta
         shell: bash
+        env:
+          # Pass GitHub context via env to prevent shell injection
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          case "${{ github.ref_name }}" in
-            dev)     echo "ns=dev"     >> "$GITHUB_OUTPUT"
-                     echo "overlay=dev" >> "$GITHUB_OUTPUT" ;;
-            staging) echo "ns=staging"     >> "$GITHUB_OUTPUT"
-                     echo "overlay=staging" >> "$GITHUB_OUTPUT" ;;
-            main)    echo "ns=prod"    >> "$GITHUB_OUTPUT"
-                     echo "overlay=prod" >> "$GITHUB_OUTPUT" ;;
-            *)       echo "Unsupported branch: ${{ github.ref_name }}" >&2
-                     exit 1 ;;
+          set -euo pipefail
+          case "$REF_NAME" in
+            dev)
+              echo "ns=dev" >> "$GITHUB_OUTPUT"
+              echo "overlay=dev" >> "$GITHUB_OUTPUT"
+              ;;
+            staging)
+              echo "ns=staging" >> "$GITHUB_OUTPUT"
+              echo "overlay=staging" >> "$GITHUB_OUTPUT"
+              ;;
+            main)
+              echo "ns=prod" >> "$GITHUB_OUTPUT"
+              echo "overlay=prod" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unsupported branch: $REF_NAME" >&2
+              exit 1
+              ;;
           esac
 
       - name: Build and load image into kind
         shell: bash
         env:
           TAG: ${{ steps.env_meta.outputs.ns }}-${{ github.sha }}
+          DOCKER_BUILDKIT: 1
         run: |
+          set -euo pipefail
           IMAGE="${IMAGE_REPO}:${TAG}"
           docker build -f backend/Dockerfile -t "$IMAGE" backend
           kind load docker-image "$IMAGE" --name "$KIND_CLUSTER"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+          # Prevent self-hosted runner disk from filling up with old build images
+          docker image prune -f --filter "until=72h"
 
       - name: Sync environment secret and apply manifests
         shell: bash
@@ -72,6 +190,7 @@ jobs:
           OVERLAY: ${{ steps.env_meta.outputs.overlay }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
+          set -euo pipefail
           kubectl --context "$KUBE_CONTEXT" -n "$NS" create secret generic tezocare-backend-secret \
             --from-literal=DATABASE_URL="$DATABASE_URL" \
             --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
